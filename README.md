@@ -22,4 +22,4 @@ A lightweight cli calculator 'toy' written in C that parses and evaluates mathem
 f2.5 * 4 + 1
 2 * PI
 ```
-[Example results](./image%20assets/example%20results.png)
+![Example results](./image%20assets/example%20results.png)
