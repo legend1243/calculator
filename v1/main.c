@@ -150,7 +150,8 @@ void tokenise(stack *tokens, char *s) {
                         before_dot = 1;
                     } else {
                         printf("Why do u put double '.'?\n");
-                        exit(1);
+                        return;
+                        // exit(1);
                     }
                 else if (!before_dot) {
                     value_token = value_token * 10.0f + (float)(c - '0');
@@ -180,7 +181,7 @@ void tokenise(stack *tokens, char *s) {
                 stack_push(tokens, tkn);
             } else {
                 printf("Do you mean PI?\n");
-                exit(1);
+                return;
             }
             i++;
         } else if (isOperator(c)) {
@@ -323,8 +324,9 @@ void result_print(token result) {
         printf("result: %.5f\n", result.num_float);
     } else {
         printf("INVALID token\n");
-        exit(1);
-    }
+        return;
+        //exit(1);
+    }//
 }
 
 int main() {
