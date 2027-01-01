@@ -1,6 +1,7 @@
-IN = main.c
+IN = main.c unbuffered.c
 OUT = ./build/calculator2-gcc-win-x64.exe
-OUTW = ./build/index.html
+OUTW = ./build/index.mjs
+LIBW = -sASYNCIFY --js-library=../node_modules/xterm-pty/emscripten-pty.js
 
 all: build c-build
 
@@ -19,7 +20,7 @@ c-build:
 	-fno-omit-frame-pointer
 
 wasm-build:
-	emcc $(IN) -o $(OUT) -lm -Wall -Wextra -Wpedantic
+	emcc $(IN) -o $(OUTW) $(LIBW) -lm -Wall -Wextra -Wpedantic
 
 clean:
 	rm -rf ./build

@@ -1,3 +1,4 @@
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,7 +12,8 @@ typedef enum {
     ERR_STRINGEMPTY,
     ERR_STRINGNOTFOUND,
     ERR_STRINGOUTOFBOUNDS,
-    ERR_FILENOTFOUND
+    ERR_FILENOTFOUND,
+    ERR_INVALIDTOKEN
 } error;
 
 // string struct
@@ -147,7 +149,7 @@ error list_resize(list *l, size_t new_capacity) {
     return ERR_OK;
 }
 
-error list_append(list *l, token t){
+error list_append(list *l, token t) {
     if (l->size >= l->capacity - 1) {
         error e = list_resize(l, l->capacity * 2);
         if (e) return e;
@@ -156,29 +158,67 @@ error list_append(list *l, token t){
     return ERR_OK;
 }
 
-
 // tokeniser
 char peek(string *s, size_t index, size_t offset) {
     return s->text[index + offset];
 }
 
 int match(string *s, size_t *index, char expected) {
-    if (peek(s, index, 0)) {
+    if (peek(s, *index, 0) == expected) {
         index++;
         return true;
     }
     return false;
 }
 
-error parse_float(string* s){
+error parse_float(token *t, string *s) {
+    int i = 0;
+    token_type type = FLOAT;
+    float value_token = 0.0f;
+    int before_dot = 0;
+    float divisor = 10.0f;
+    while ((s->text[i] >= '0' && s->text[i] <= '9') || s->text[i] == '.') {
+        char c = s->text[i];
+        if (c == '.')
+            if (!before_dot) {
+                before_dot = 1;
+            } else {
+                printf("Why do u put double '.'?\n");
+                return ERR_INVALIDTOKEN;
+                // exit(1);
+            }
+        else if (!before_dot) {
+            value_token = value_token * 10.0f + (float)(c - '0');
+        } else {
+            value_token += (float)(c - '0') / divisor;
+            divisor *= 10.0f;
+        }
+        i++;
+    }
+    t->type = type;
+    t->num_float = value_token;
     return ERR_OK;
 }
 
-error parse_int(string* s){
+error parse_int(token *t, string *s) {
+    int i = 0;
+    token_type type = INT;
+    int value_token = 0;
+    while ((s->text[i] >= '0' && s->text[i] <= '9')) {
+        value_token = value_token * 10 + (s->text[i] - '0');
+        i++;
+    }
+
+    t->type = type;
+    t->num_int = value_token;
     return ERR_OK;
 }
 
-error tokeniser(list* tokens,string *s) {
+int is_alphabet(char c){
+    return (c<='a'&& c>='z') || (c<='A'&& c>='Z') || c == '_';
+}
+
+error tokeniser(list *tokens, string *s) {
     size_t i = 0;
     while (i < s->size || peek(s, i, 0) != '\0') {
         size_t start = i;
@@ -190,19 +230,28 @@ error tokeniser(list* tokens,string *s) {
         } else if (c >= '0' && c <= '9') {
             token_type type = INT;
             i++;
-            //check till the last digit of int
+            // check till the last digit of int
             while (s->text[i] >= '0' && s->text[i] <= '9') { i++; }
-            //check if its a float
-            if(s->text[i] == '.'){
+            // check if its a float
+            if (s->text[i] == '.') {
                 type = FLOAT;
-                i++; //we need the '.' to determine the fp
-                while (s->text[i] >= '0' && s->text[i] <= '9') { i++; }//check till last digit
+                i++; // we need the '.' to determine the fp
+                while (s->text[i] >= '0' && s->text[i] <= '9') {
+                    i++;
+                } // check till last digit
             }
-            if(type == FLOAT){
-                //list_
-            }else{
-                
+            string temp;
+            token t;
+            string_slice_Xcopy(&temp, s, start, i - start);
+            if (type == FLOAT) {
+                parse_float(&t, &temp);
+                list_append(tokens, t);
+            } else {
+                parse_int(&t, &temp);
+                list_append(tokens, t);
             }
+        } else if(is_alphabet(c)){
+            //skip this for now
         }
     }
     return ERR_OK;
@@ -214,9 +263,10 @@ error tokeniser(list* tokens,string *s) {
 
 int main() {
     string s;
-    string_init_text(&s, "Hi");
-
-    printf("%s", s.text);
+    string_init_text(&s, "12.3");
+    token t;
+    parse_float(&t,&s);
+    printf("%f", t.num_float);
     string_free(&s);
     return 0;
 }
