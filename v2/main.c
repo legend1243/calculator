@@ -113,6 +113,7 @@ typedef enum {
     FLOAT,
     OPERATOR,
     BRACKET,
+    LINEBREAK,
     VARNAME // future extension
 } token_type;
 
@@ -214,8 +215,8 @@ error parse_int(token *t, string *s) {
     return ERR_OK;
 }
 
-int is_alphabet(char c){
-    return (c<='a'&& c>='z') || (c<='A'&& c>='Z') || c == '_';
+int is_alphabet(char c) {
+    return (c <= 'a' && c >= 'z') || (c <= 'A' && c >= 'Z') || c == '_';
 }
 
 error tokeniser(list *tokens, string *s) {
@@ -227,6 +228,7 @@ error tokeniser(list *tokens, string *s) {
             // ignore
             i++;
             continue;
+
         } else if (c >= '0' && c <= '9') {
             token_type type = INT;
             i++;
@@ -242,6 +244,7 @@ error tokeniser(list *tokens, string *s) {
             }
             string temp;
             token t;
+
             string_slice_Xcopy(&temp, s, start, i - start);
             if (type == FLOAT) {
                 parse_float(&t, &temp);
@@ -250,8 +253,29 @@ error tokeniser(list *tokens, string *s) {
                 parse_int(&t, &temp);
                 list_append(tokens, t);
             }
-        } else if(is_alphabet(c)){
-            //skip this for now
+
+        } else if (is_alphabet(c)) {
+            // skip this for now
+
+        } else {
+            token t;
+            // clang-format off
+            switch (c)
+            {
+                
+            case '+': t.type = OPERATOR;t.operator = ADD;   break;
+            case '-': t.type = OPERATOR;t.operator = SUB;   break;
+            case '*': t.type = OPERATOR;t.operator = MUL;   break;
+            case '/': t.type = OPERATOR;t.operator = DIV;   break;
+            case '^': t.type = OPERATOR;t.operator = EXP;   break;
+            case '(': t.type = BRACKET; t.bracket = LPAREN; break;
+            case ')': t.type = BRACKET; t.bracket = RPAREN; break;
+            case '=' :t.type = OPERATOR;t.operator = NOP;   break;
+            case '\n':t.type = LINEBREAK;  break;
+            default: break;
+                
+            }
+            // clang-format on
         }
     }
     return ERR_OK;
@@ -265,7 +289,7 @@ int main() {
     string s;
     string_init_text(&s, "12.3");
     token t;
-    parse_float(&t,&s);
+    parse_float(&t, &s);
     printf("%f", t.num_float);
     string_free(&s);
     return 0;
